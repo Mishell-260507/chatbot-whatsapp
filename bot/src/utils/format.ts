@@ -29,12 +29,36 @@ export function parseAmount(text: string): number | null {
   return Math.round(value * 100) / 100;
 }
 
+const SPANISH_NUMBER_WORDS: Record<string, number> = {
+  uno: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+  ocho: 8,
+  nueve: 9,
+  diez: 10,
+};
+
 export function parseChoice(text: string, max: number): number | null {
   const normalized = normalizeText(text);
-  const match = normalized.match(/^(\d+)/);
-  if (!match) return null;
+  const digitMatch = normalized.match(/^(\d+)/);
+  if (digitMatch) {
+    const value = Number(digitMatch[1]);
+    if (value >= 1 && value <= max) {
+      return value;
+    }
+  }
 
-  const value = Number(match[1]);
-  if (value < 1 || value > max) return null;
-  return value;
+  const wordMatch = normalized.match(/^(uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/);
+  if (wordMatch) {
+    const value = SPANISH_NUMBER_WORDS[wordMatch[1]];
+    if (value && value <= max) {
+      return value;
+    }
+  }
+
+  return null;
 }

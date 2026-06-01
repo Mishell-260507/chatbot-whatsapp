@@ -73,13 +73,13 @@ fi
 
 # Modo local: webhook apunta a localhost (no host.docker.internal)
 if grep -q '^OPENWA_WEBHOOK_URL=' "$ENV_FILE"; then
-  sed -i '' 's|^OPENWA_WEBHOOK_URL=.*|OPENWA_WEBHOOK_URL=http://127.0.0.1:3000/webhook|' "$ENV_FILE"
+  sed -i.bak 's|^OPENWA_WEBHOOK_URL=.*|OPENWA_WEBHOOK_URL=http://127.0.0.1:3000/webhook|' "$ENV_FILE" && rm -f "$ENV_FILE.bak"
 else
   echo "OPENWA_WEBHOOK_URL=http://127.0.0.1:3000/webhook" >> "$ENV_FILE"
 fi
 
 if grep -q '^OPENWA_API_KEY=' "$ENV_FILE"; then
-  sed -i '' "s|^OPENWA_API_KEY=.*|OPENWA_API_KEY=$API_KEY|" "$ENV_FILE"
+  sed -i.bak "s|^OPENWA_API_KEY=.*|OPENWA_API_KEY=$API_KEY|" "$ENV_FILE" && rm -f "$ENV_FILE.bak"
 else
   echo "OPENWA_API_KEY=$API_KEY" >> "$ENV_FILE"
 fi

@@ -21,7 +21,7 @@ set_env_value() {
   local key="$2"
   local value="$3"
   if grep -q "^${key}=" "$env_file" 2>/dev/null; then
-    sed -i '' "s|^${key}=.*|${key}=${value}|" "$env_file"
+     sed -i.bak "s|^${key}=.*|${key}=${value}|" "$env_file" && rm -f "${env_file}.bak"
   else
     echo "${key}=${value}" >> "$env_file"
   fi

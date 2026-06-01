@@ -161,10 +161,24 @@ export function pickCategoryFromAnyBrowseStep(
 ): string | null {
   const menu = getMenu();
   const choice = parseChoice(text, menu.categories.length);
-  if (!choice) {
-    return null;
+  if (choice) {
+    return pickCategory(session, choice);
   }
-  return pickCategory(session, choice);
+
+  const normalized = normalizeText(text);
+  const categoryIndex = menu.categories.findIndex((category) => {
+    const categoryName = normalizeText(category.name);
+    return (
+      normalized.includes(categoryName) ||
+      normalized.includes(normalizeText(category.id))
+    );
+  });
+
+  if (categoryIndex >= 0) {
+    return pickCategory(session, categoryIndex + 1);
+  }
+
+  return null;
 }
 
 export function resumePromptForState(

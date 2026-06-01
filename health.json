@@ -1,0 +1,14 @@
+﻿{
+    "ok":  true,
+    "restaurant":  "La Curva del Paraíso",
+    "openwaConfigured":  true,
+    "openwa":  {
+                   "ok":  true,
+                   "api":  true,
+                   "sessionReady":  true,
+                   "status":  "ready"
+               },
+    "sessionId":  null,
+    "firebase":  true,
+    "watchdog":  true
+}

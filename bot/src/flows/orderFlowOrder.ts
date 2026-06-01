@@ -1,5 +1,6 @@
 import { listAddresses } from "../customers/index.js";
 import { getCategoryByIndex, getItemByIndex } from "../menu/data.js";
+import type { MenuCategory } from "../menu/types.js";
 import {
   ensureSessionCustomer,
   formatSavedAddressChoice,
@@ -34,6 +35,17 @@ import {
 
 type PaymentPromptBuilder = (session: UserSession) => string;
 type PaymentProceed = (session: UserSession) => string;
+
+function findItemByText(category: MenuCategory, text: string): number | null {
+  const normalized = normalizeText(text);
+  const itemIndex = category.items.findIndex((item) => {
+    return (
+      normalized.includes(normalizeText(item.name)) ||
+      normalized.includes(normalizeText(item.description))
+    );
+  });
+  return itemIndex >= 0 ? itemIndex + 1 : null;
+}
 
 export function handleBrowseCategories(
   session: UserSession,
@@ -83,7 +95,7 @@ export function handleBrowseItems(
     return goToCategories(session);
   }
 
-  const choice = parseChoice(text, category.items.length);
+  const choice = parseChoice(text, category.items.length) ?? findItemByText(category, text);
   if (!choice) {
     return `Elige el *número* del plato.\n\n${formatCategoryMenuForOrder(
       session,
@@ -339,6 +351,23 @@ export async function handleSaveAddressPrompt(
   return proceedToPayment(session);
 }
 
+function matchPaymentChoice(text: string): number | null {
+  const normalized = normalizeText(text);
+  if (normalized.includes("yape")) {
+    return 1;
+  }
+  if (normalized.includes("plin")) {
+    return 2;
+  }
+  if (normalized.includes("transferencia") || normalized.includes("banco")) {
+    return 3;
+  }
+  if (normalized.includes("efectivo") || normalized.includes("cash")) {
+    return 4;
+  }
+  return null;
+}
+
 export function handleChoosePayment(
   session: UserSession,
   text: string,
@@ -356,7 +385,7 @@ export function handleChoosePayment(
     return openCartMenu(session);
   }
 
-  const choice = parseChoice(text, 4);
+  const choice = parseChoice(text, 4) ?? matchPaymentChoice(text);
   if (!choice) {
     return `Elige *1* a *4*.\n\n${buildPaymentPrompt(session)}`;
   }

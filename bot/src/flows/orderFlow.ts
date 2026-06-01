@@ -1,5 +1,6 @@
 import { recordCustomerOrder } from "../customers/index.js";
 import { getMenu, getCategoryByIndex, getItemByIndex } from "../menu/data.js";
+import type { MenuCategory } from "../menu/types.js";
 import {
   formatCategoryMenu,
   formatMenuItemDetail,
@@ -9,6 +10,7 @@ import {
   calculateSubtotal,
   formatBrowseCategoriesPrompt,
   formatChooseDeliveryPrompt,
+  formatQuantityPrompt,
 } from "./orderPrompts.js";
 import {
   handleAfterAddToCart,
@@ -533,6 +535,66 @@ function isGlobalCommand(text: string): boolean {
   return ["hola", "menu", "inicio", "start", "hi", "hello"].includes(text);
 }
 
+function matchMainMenuChoice(text: string): number | null {
+  const normalized = normalizeText(text);
+
+  if (
+    normalized.includes("carta") ||
+    normalized.includes("menu") ||
+    normalized.includes("ver carta") ||
+    normalized.includes("ver menu")
+  ) {
+    return 1;
+  }
+
+  if (
+    normalized.includes("mis pedidos") ||
+    normalized === "pedidos"
+  ) {
+    return 3;
+  }
+
+  if (
+    normalized.includes("hacer pedido") ||
+    normalized.includes("quiero pedir") ||
+    normalized.includes("pedir") ||
+    normalized === "pedido"
+  ) {
+    return 2;
+  }
+
+
+  if (normalized.includes("perfil") || normalized.includes("mi perfil")) {
+    return 4;
+  }
+
+  if (normalized === "ayuda" || normalized === "help") {
+    return 5;
+  }
+
+  return null;
+}
+
+function findCategoryByText(text: string): number | null {
+  const normalized = normalizeText(text);
+  const categoryIndex = getMenu().categories.findIndex((category) => {
+    const name = normalizeText(category.name);
+    return normalized.includes(name) || normalized.includes(normalizeText(category.id));
+  });
+  return categoryIndex >= 0 ? categoryIndex + 1 : null;
+}
+
+function findItemByText(category: MenuCategory, text: string): number | null {
+  const normalized = normalizeText(text);
+  const itemIndex = category.items.findIndex((item) => {
+    return (
+      normalized.includes(normalizeText(item.name)) ||
+      normalized.includes(normalizeText(item.description))
+    );
+  });
+  return itemIndex >= 0 ? itemIndex + 1 : null;
+}
+
 function buildPaymentProofPromptForSession(session: UserSession): string {
   return buildPaymentProofPrompt(session, calculateOrderTotal(session));
 }
@@ -548,7 +610,7 @@ async function handleMainMenu(session: UserSession, text: string): Promise<strin
     return `No tienes pedidos anteriores para repetir.\n\n${mainMenu()}`;
   }
 
-  const choice = parseChoice(text, 5);
+  const choice = parseChoice(text, 5) ?? matchMainMenuChoice(text);
   if (!choice) {
     return `No entendí esa opción.\n\n${mainMenu()}`;
   }
@@ -600,7 +662,7 @@ function handleViewMenuCategories(session: UserSession, text: string): string {
   }
 
   const menu = getMenu();
-  const choice = parseChoice(text, menu.categories.length);
+  const choice = parseChoice(text, menu.categories.length) ?? findCategoryByText(text);
   if (!choice) {
     return `Opción inválida.\n\n${formatMenuOverview(menu.categories)}`;
   }
@@ -641,7 +703,7 @@ function handleViewMenuItems(session: UserSession, text: string): string {
     return formatMenuOverview(getMenu().categories);
   }
 
-  const choice = parseChoice(text, category.items.length);
+  const choice = parseChoice(text, category.items.length) ?? findItemByText(category, text);
   if (choice) {
     const item = getItemByIndex(category, choice);
     if (item) {
